@@ -65,6 +65,11 @@
 				"role": "Editor"
 			}
 		],
+		"windows": {
+			"nsis": {
+				"installerHooks": "./windows/hooks.nsh"
+			}
+		},
 		"macOS": {
 			"minimumSystemVersion": "13.0"
 		}
