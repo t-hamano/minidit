@@ -225,6 +225,9 @@ function Workspace() {
 			<TabBar
 				onNewTab={ commands.newTab }
 				onCloseTab={ commands.closeTab }
+				onCloseOtherTabs={ commands.closeOtherTabs }
+				onSave={ commands.save }
+				onSaveAs={ commands.saveAs }
 				onFocusEditor={ focusEditor }
 			/>
 			{ searchOpen && (
