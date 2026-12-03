@@ -290,3 +290,48 @@ export async function showEditorContextMenu( handlers: {
 	} );
 	await menu.popup();
 }
+
+/**
+ * Shows a tab's context menu at the pointer.
+ *
+ * @param handlers              Commands for the tab.
+ * @param handlers.close        Closes the tab.
+ * @param handlers.closeOthers  Closes every other tab.
+ * @param handlers.save         Saves the tab.
+ * @param handlers.saveAs       Saves the tab under a new name.
+ * @param handlers.hasOtherTabs Whether other tabs are open.
+ */
+export async function showTabContextMenu( handlers: {
+	close: () => void;
+	closeOthers: () => void;
+	save: () => void;
+	saveAs: () => void;
+	hasOtherTabs: boolean;
+} ) {
+	const menu = await Menu.new( {
+		items: [
+			{
+				text: 'Close',
+				accelerator: 'CmdOrCtrl+W',
+				action: handlers.close,
+			},
+			{
+				text: 'Close Other Tabs',
+				enabled: handlers.hasOtherTabs,
+				action: handlers.closeOthers,
+			},
+			await PredefinedMenuItem.new( { item: 'Separator' } ),
+			{
+				text: 'Save',
+				accelerator: 'CmdOrCtrl+S',
+				action: handlers.save,
+			},
+			{
+				text: 'Save As…',
+				accelerator: 'CmdOrCtrl+Shift+S',
+				action: handlers.saveAs,
+			},
+		],
+	} );
+	await menu.popup();
+}

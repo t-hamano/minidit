@@ -19,18 +19,29 @@ import { Button, IconButton, Tooltip } from '@wordpress/ui';
 /**
  * Internal dependencies
  */
+import { showTabContextMenu } from '../menu/app-menu';
 import { tabsStore, tabTitle, useTabs, type Tab } from './store';
 
 type Props = {
 	onNewTab: () => void;
 	onFocusEditor: () => void;
 	onCloseTab: ( id: number ) => void;
+	onCloseOtherTabs: ( id: number ) => void;
+	onSave: () => void;
+	onSaveAs: () => void;
 };
 
 /** How far, in pixels, the pointer moves before a tab starts dragging. */
 const DRAG_THRESHOLD = 4;
 
-export function TabBar( { onNewTab, onCloseTab, onFocusEditor }: Props ) {
+export function TabBar( {
+	onNewTab,
+	onCloseTab,
+	onCloseOtherTabs,
+	onSave,
+	onSaveAs,
+	onFocusEditor,
+}: Props ) {
 	const { tabs, activeId } = useTabs();
 	const [ dropIndex, setDropIndex ] = useState< number | null >( null );
 	const listRef = useRef< HTMLDivElement >( null );
@@ -89,6 +100,18 @@ export function TabBar( { onNewTab, onCloseTab, onFocusEditor }: Props ) {
 		ownerDocument.addEventListener( 'pointermove', onMove );
 		ownerDocument.addEventListener( 'pointerup', onEnd );
 		ownerDocument.addEventListener( 'pointercancel', onEnd );
+	};
+
+	// Activates the tab first, so that Save and Save As act on it.
+	const openContextMenu = ( id: number ) => {
+		tabsStore.activate( id );
+		showTabContextMenu( {
+			close: () => onCloseTab( id ),
+			closeOthers: () => onCloseOtherTabs( id ),
+			save: onSave,
+			saveAs: onSaveAs,
+			hasOtherTabs: tabs.length > 1,
+		} ).catch( () => {} );
 	};
 
 	// Follows the WAI-ARIA tabs pattern: the arrow keys, Home and End move
@@ -153,6 +176,7 @@ export function TabBar( { onNewTab, onCloseTab, onFocusEditor }: Props ) {
 										: undefined
 							}
 							onClose={ () => onCloseTab( tab.id ) }
+							onContextMenu={ () => openContextMenu( tab.id ) }
 							onKeyDown={ onTabKeyDown }
 							onPointerDown={ ( event ) =>
 								startDrag( event, tab.id )
@@ -180,6 +204,7 @@ type TabItemProps = {
 	isActive: boolean;
 	dropSide?: 'before' | 'after';
 	onClose: () => void;
+	onContextMenu: () => void;
 	onKeyDown: ( event: KeyboardEvent ) => void;
 	onPointerDown: ( event: PointerEvent ) => void;
 };
@@ -190,6 +215,7 @@ function TabItem( {
 	isActive,
 	dropSide,
 	onClose,
+	onContextMenu,
 	onKeyDown,
 	onPointerDown,
 }: TabItemProps ) {
@@ -210,6 +236,10 @@ function TabItem( {
 				if ( event.button === 0 ) {
 					tabsStore.activate( tab.id );
 				}
+			} }
+			onContextMenu={ ( event ) => {
+				event.preventDefault();
+				onContextMenu();
 			} }
 			onAuxClick={ ( event ) => {
 				if ( event.button === 1 ) {

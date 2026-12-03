@@ -40,6 +40,11 @@ export type TabCommands = {
 	save: () => Promise< void >;
 	saveAs: () => Promise< void >;
 	closeTab: ( id?: number ) => Promise< void >;
+	/**
+	 * Closes every tab except one, asking about unsaved changes in turn.
+	 * Stops at the first canceled tab.
+	 */
+	closeOtherTabs: ( id: number ) => Promise< void >;
 	/** Reloads the active tab's file with another encoding. */
 	reopenWithEncoding: ( encoding: Encoding ) => Promise< void >;
 	/** Saves the active tab with another encoding, which it then keeps. */
@@ -268,6 +273,22 @@ export function useTabCommands( onDone: () => void ): TabCommands {
 		[ confirmDiscard ]
 	);
 
+	const closeOtherTabs = useCallback(
+		async ( id: number ) => {
+			const others = tabsStore
+				.getSnapshot()
+				.tabs.filter( ( tab ) => tab.id !== id );
+			for ( const tab of others ) {
+				if ( ! ( await confirmDiscard( tab.id ) ) ) {
+					return;
+				}
+				tabsStore.close( tab.id );
+			}
+			tabsStore.activate( id );
+		},
+		[ confirmDiscard ]
+	);
+
 	const handleFileChange = useCallback(
 		async ( { path, deleted }: FileChange ) => {
 			const tab = tabsStore.findByPath( path );
@@ -357,12 +378,14 @@ export function useTabCommands( onDone: () => void ): TabCommands {
 			save: exclusive( save, undefined ),
 			saveAs: exclusive( saveAs, undefined ),
 			closeTab: exclusive( closeTab, undefined ),
+			closeOtherTabs: exclusive( closeOtherTabs, undefined ),
 			reopenWithEncoding: exclusive( reopenWithEncoding, undefined ),
 			saveWithEncoding: exclusive( saveWithEncoding, undefined ),
 			setLineEnding: exclusive( setLineEnding, undefined ),
 			confirmQuit: exclusive( confirmQuit, false ),
 		};
 	}, [
+		closeOtherTabs,
 		closeTab,
 		confirmQuit,
 		handleFileChange,
